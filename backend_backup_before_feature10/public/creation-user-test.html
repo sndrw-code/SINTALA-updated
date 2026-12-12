@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SINTALA - Super Admin Account Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif; margin: 30px;
+        }
+
+        section {
+            margin-bottom: 35px; padding: 20px; border: 1px solid #ddd; border-radius: 8px;
+        }
+
+        input, select, button, textarea {padding: 9px; margin-top: 5px; box-sizing: border-box;}
+        input, select, textarea {max-width: 100%;}
+
+        button {cursor: pointer;}
+
+        table {width: 100%; border-collapse: collapse; margin-top: 15px;}
+        th, td {border: 1px solid #ddd; padding: 10px; text-align: left;}
+        th {background: #f2f2f2;}
+
+        .message {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        .student-table-wrapper {overflow-x: auto;}
+        .student-table {min-width: 850px;}
+        .student-form-grid {display: grid; grid-template-columns: repeat(2, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;}
+
+        .form-field {display: flex; flex-direction: column;}
+        .form-field input, .form-field select, .form-field textarea {width: 100%;}
+        .form-field textarea {min-height: 75px; resize: vertical;}
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-actions {
+            margin-top: 20px;
+        }
+
+        .secondary-button {
+            margin-left: 5px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                margin: 12px;
+            }
+
+            section {
+                padding: 14px;
+            }
+
+            .student-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>SINTALA - Super Admin Account Management</h2>
+
+    <p id="status">Checking administrator session...</p>
+
+    <!-- CREATE ACCOUNT -->
+    <section id="createSection" hidden>
+
+        <h3>Create Account</h3>
+
+        <form id="createUserForm">
+
+            <label>Full Name:</label><br>
+            <input type="text" id="full_name" required>
+            <br><br>
+
+            <label>Email:</label><br>
+            <input type="email" id="email" required>
+            <br><br>
+
+            <label>Temporary Password:</label><br>
+            <input type="password" id="password"
+                   minlength="12" required>
+            <br><br>
+
+            <label>Account Role:</label><br>
+            <select id="role" required>
+                <option value="teacher">Faculty</option>
+                <option value="student">Student</option>
+            </select>
+            <br><br>
+
+            <label>Department (required for Faculty):</label><br>
+            <input type="text" id="department" maxlength="150">
+            <br><br>
+
+            <button type="submit">Create Account</button>
+
+        </form>
+
+        <p id="createResult" class="message"></p>
+
+    </section>
+
+    <!-- PROMOTE FACULTY -->
+    <section id="facultySection" hidden>
+
+        <h3>Promote Existing Faculty to Admin</h3>
+
+        <p>
+            Select an active Faculty account to immediately promote
+            that account to Admin.
+        </p>
+
+        <button type="button" id="refreshFaculty">
+            Refresh Faculty List
+        </button>
+
+        <p id="facultyResult" class="message"></p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="facultyTable">
+                <tr>
+                    <td colspan="4">Loading Faculty accounts...</td>
+                </tr>
+            </tbody>
+        </table>
+
+    </section>
+
+    <!-- DEMOTE ADMIN -->
+    <section id="adminSection" hidden>
+
+        <h3>Manage Existing Admin Accounts</h3>
+
+        <p>
+            Select an active Admin account to remove its Admin privileges
+            and restore it to Faculty.
+        </p>
+
+        <button type="button" id="refreshAdmins">
+            Refresh Admin List
+        </button>
+
+        <p id="adminResult" class="message"></p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="adminTable">
+                <tr>
+                    <td colspan="4">Loading Admin accounts...</td>
+                </tr>
+            </tbody>
+        </table>
+
+    </section>
+
+    <!-- STUDENT INFORMATION MANAGEMENT -->
+    <section id="studentSection" hidden>
+
+        <h3>Student Information Management</h3>
+
+        <p>
+            View registered Student accounts and assign or update
+            their Student Number, Birthday, and other personal information.
+        </p>
+
+        <button type="button" id="refreshStudents">
+            Refresh Student List
+        </button>
+
+        <p id="studentResult" class="message"></p>
+
+        <div class="student-table-wrapper">
+
+            <table class="student-table">
+
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Student Number</th>
+                        <th>Birthday</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="studentTable">
+                    <tr>
+                        <td colspan="6">Loading Student accounts...</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- EDIT STUDENT INFORMATION -->
+        <div id="studentEditSection" hidden>
+
+            <hr>
+
+            <h3 id="studentFormTitle">Student Information</h3>
+
+            <p>
+                Student name and email are displayed from the registered
+                account. Student Number and Birthday are required for login.
+            </p>
+
+            <form id="studentInfoForm">
+
+                <input type="hidden" id="edit_student_id">
+
+                <div class="student-form-grid">
+
+                    <div class="form-field">
+                        <label>Student Name:</label>
+                        <input type="text" id="edit_student_name" disabled>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Email:</label>
+                        <input type="email" id="edit_student_email" disabled>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Student Number: *</label>
+                        <input type="text" id="edit_student_number"
+                               maxlength="100" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Birthday: *</label>
+                        <input type="date" id="edit_birthday" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Gender:</label>
+                        <select id="edit_gender">
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Phone Number:</label>
+                        <input type="tel" id="edit_phone" maxlength="255">
+                    </div>
+
+                    <div class="form-field full-width">
+                        <label>Address:</label>
+                        <textarea id="edit_address"></textarea>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Guardian Name:</label>
+                        <input type="text" id="edit_guardian_name"
+                               maxlength="255">
+                    </div>
+
+                    <div class="form-field">
+                        <label>Guardian Phone:</label>
+                        <input type="tel" id="edit_guardian_phone"
+                               maxlength="255">
+                    </div>
+
+                    <div class="form-field">
+                        <label>Year Level:</label>
+                        <select id="edit_year_level">
+                            <option value="">Select Year Level</option>
+                            <option value="1st Year">1st Year</option>
+                            <option value="2nd Year">2nd Year</option>
+                            <option value="3rd Year">3rd Year</option>
+                            <option value="4th Year">4th Year</option>
+                            <option value="5th Year">5th Year</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Program:</label>
+                        <input type="text" id="edit_program"
+                               maxlength="255"
+                               placeholder="e.g. BS Information Technology">
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit" id="saveStudentButton">
+                        Save Student Information
+                    </button>
+
+                    <button type="button" id="cancelStudentEdit"
+                            class="secondary-button">
+                        Cancel
+                    </button>
+
+                </div>
+
+            </form>
+
+            <p id="studentFormResult" class="message"></p>
+
+        </div>
+
+    </section>
+
+    <script>
+
+        const statusText = document.getElementById("status");
+
+        let csrfToken = "";
+        let studentRecords = [];
+
+        // =================================
+        // INITIALIZE SUPER ADMIN SESSION
+        // =================================
+
+        async function initialize() {
+
+            try {
+
+                const response = await fetch(
+                    "auth.php?action=csrf",
+                    { credentials: "same-origin" }
+                );
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                csrfToken = data.data.csrf_token;
+
+                const sessionResponse = await fetch(
+                    "auth.php?action=me",
+                    { credentials: "same-origin" }
+                );
+
+                const sessionData = await sessionResponse.json();
+
+                if (!sessionData.success) {
+                    throw new Error("Please log in first.");
+                }
+
+                if (sessionData.data.role !== "super_admin") {
+                    throw new Error(
+                        "Super Administrator access required."
+                    );
+                }
+
+                statusText.textContent =
+                    "Logged in as Super Administrator: " +
+                    sessionData.data.full_name;
+
+                document.getElementById("createSection").hidden = false;
+                document.getElementById("facultySection").hidden = false;
+                document.getElementById("adminSection").hidden = false;
+                document.getElementById("studentSection").hidden = false;
+
+                await Promise.all([
+                    loadFaculty(),
+                    loadAdmins(),
+                    loadStudents()
+                ]);
+
+            } catch (error) {
+
+                statusText.textContent = error.message;
+
+            }
+
+        }
+
+        // =================================
+        // CREATE ACCOUNT
+        // =================================
+
+        document.getElementById("createUserForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const result = document.getElementById("createResult");
+
+            result.textContent = "Creating account...";
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        action: "create-user",
+                        full_name: document.getElementById("full_name").value,
+                        email: document.getElementById("email").value,
+                        password: document.getElementById("password").value,
+                        role: document.getElementById("role").value,
+                        department: document.getElementById("department").value
+                    })
+                });
+
+                const data = await response.json();
+
+                result.textContent = data.message;
+
+                if (data.success) {
+
+                    document.getElementById("createUserForm").reset();
+
+                    await loadFaculty();
+                    await loadAdmins();
+                    await loadStudents();
+
+                }
+
+            } catch (error) {
+
+                result.textContent = "Error: " + error.message;
+
+            }
+
+        });
+
+        // =================================
+        // LOAD ACTIVE FACULTY ACCOUNTS
+        // =================================
+
+        async function loadFaculty() {
+
+            const table = document.getElementById("facultyTable");
+            const result = document.getElementById("facultyResult");
+
+            table.innerHTML =
+                '<tr><td colspan="4">Loading Faculty accounts...</td></tr>';
+
+            result.textContent = "";
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        action: "get-faculty"
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                table.innerHTML = "";
+
+                if (!data.data || data.data.length === 0) {
+
+                    table.innerHTML =
+                        '<tr><td colspan="4">No active Faculty accounts found.</td></tr>';
+
+                    return;
+                }
+
+                data.data.forEach(function(faculty) {
+
+                    const row = document.createElement("tr");
+
+                    const nameCell = document.createElement("td");
+                    nameCell.textContent = faculty.full_name;
+
+                    const emailCell = document.createElement("td");
+                    emailCell.textContent = faculty.email;
+
+                    const departmentCell = document.createElement("td");
+                    departmentCell.textContent =
+                        faculty.department || "Not specified";
+
+                    const actionCell = document.createElement("td");
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+                    button.textContent = "Promote to Admin";
+
+                    button.addEventListener("click", function() {
+
+                        promoteFaculty(
+                            faculty.id,
+                            faculty.full_name
+                        );
+
+                    });
+
+                    actionCell.appendChild(button);
+
+                    row.appendChild(nameCell);
+                    row.appendChild(emailCell);
+                    row.appendChild(departmentCell);
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                table.innerHTML =
+                    '<tr><td colspan="4">Unable to load Faculty accounts.</td></tr>';
+
+                result.textContent = error.message;
+
+            }
+
+        }
+
+        // =================================
+        // PROMOTE FACULTY TO ADMIN
+        // =================================
+
+        async function promoteFaculty(userId, fullName) {
+
+            const confirmed = confirm(
+                "Are you sure you want to promote " +
+                fullName +
+                " to Admin?\n\nThis change will take effect immediately."
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const result = document.getElementById("facultyResult");
+
+            result.textContent = "Promoting Faculty account...";
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        action: "promote-faculty",
+                        user_id: userId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                await loadFaculty();
+                await loadAdmins();
+
+                result.textContent = data.message;
+
+            } catch (error) {
+
+                result.textContent = "Error: " + error.message;
+
+            }
+
+        }
+
+        // =================================
+        // LOAD ACTIVE ADMIN ACCOUNTS
+        // =================================
+
+        async function loadAdmins() {
+
+            const table = document.getElementById("adminTable");
+            const result = document.getElementById("adminResult");
+
+            table.innerHTML =
+                '<tr><td colspan="4">Loading Admin accounts...</td></tr>';
+
+            result.textContent = "";
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        action: "get-admins"
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                table.innerHTML = "";
+
+                if (!data.data || data.data.length === 0) {
+
+                    table.innerHTML =
+                        '<tr><td colspan="4">No active Admin accounts found.</td></tr>';
+
+                    return;
+                }
+
+                data.data.forEach(function(admin) {
+
+                    const row = document.createElement("tr");
+
+                    const nameCell = document.createElement("td");
+                    nameCell.textContent = admin.full_name;
+
+                    const emailCell = document.createElement("td");
+                    emailCell.textContent = admin.email;
+
+                    const departmentCell = document.createElement("td");
+                    departmentCell.textContent =
+                        admin.department || "Not specified";
+
+                    const actionCell = document.createElement("td");
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+                    button.textContent = "Demote to Faculty";
+
+                    button.addEventListener("click", function() {
+
+                        demoteAdmin(
+                            admin.id,
+                            admin.full_name
+                        );
+
+                    });
+
+                    actionCell.appendChild(button);
+
+                    row.appendChild(nameCell);
+                    row.appendChild(emailCell);
+                    row.appendChild(departmentCell);
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                table.innerHTML =
+                    '<tr><td colspan="4">Unable to load Admin accounts.</td></tr>';
+
+                result.textContent = error.message;
+
+            }
+
+        }
+
+        // =================================
+        // DEMOTE ADMIN TO FACULTY
+        // =================================
+
+        async function demoteAdmin(userId, fullName) {
+
+            const confirmed = confirm(
+                "Are you sure you want to demote " +
+                fullName +
+                " from Admin to Faculty?\n\n" +
+                "This will immediately change the account role to Faculty."
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const result = document.getElementById("adminResult");
+
+            result.textContent = "Demoting Admin account...";
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        action: "demote-admin",
+                        user_id: userId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                await loadAdmins();
+                await loadFaculty();
+
+                result.textContent = data.message;
+
+            } catch (error) {
+
+                result.textContent = "Error: " + error.message;
+
+            }
+
+        }
+
+        // =================================
+        // LOAD STUDENT ACCOUNTS
+        // =================================
+
+        async function loadStudents() {
+
+            const table = document.getElementById("studentTable");
+            const result = document.getElementById("studentResult");
+
+            table.innerHTML =
+                '<tr><td colspan="6">Loading Student accounts...</td></tr>';
+
+            result.textContent = "";
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        action: "get-students"
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                studentRecords = data.data || [];
+
+                table.innerHTML = "";
+
+                if (studentRecords.length === 0) {
+
+                    table.innerHTML =
+                        '<tr><td colspan="6">No Student accounts found.</td></tr>';
+
+                    return;
+                }
+
+                studentRecords.forEach(function(student) {
+
+                    const row = document.createElement("tr");
+
+                    const nameCell = document.createElement("td");
+
+                    nameCell.textContent = [
+                        student.first_name,
+                        student.middle_name,
+                        student.last_name
+                    ].filter(Boolean).join(" ");
+
+                    const emailCell = document.createElement("td");
+                    emailCell.textContent = student.email || "Not available";
+
+                    const numberCell = document.createElement("td");
+                    numberCell.textContent =
+                        student.student_number || "Not assigned";
+
+                    const birthdayCell = document.createElement("td");
+                    birthdayCell.textContent =
+                        student.date_of_birth || "Not assigned";
+
+                    const statusCell = document.createElement("td");
+                    statusCell.textContent =
+                        student.status || "Unknown";
+
+                    const actionCell = document.createElement("td");
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+                    button.textContent = "Edit Information";
+
+                    button.addEventListener("click", function() {
+                        editStudent(student.id);
+                    });
+
+                    actionCell.appendChild(button);
+
+                    row.appendChild(nameCell);
+                    row.appendChild(emailCell);
+                    row.appendChild(numberCell);
+                    row.appendChild(birthdayCell);
+                    row.appendChild(statusCell);
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                table.innerHTML =
+                    '<tr><td colspan="6">Unable to load Student accounts.</td></tr>';
+
+                result.textContent = error.message;
+
+            }
+
+        }
+
+        // =================================
+        // OPEN STUDENT EDIT FORM
+        // =================================
+
+        function editStudent(studentId) {
+
+            const student = studentRecords.find(function(record) {
+                return record.id === studentId;
+            });
+
+            if (!student) {
+                return;
+            }
+
+            document.getElementById("studentInfoForm").reset();
+
+            document.getElementById("edit_student_id").value =
+                student.id;
+
+            document.getElementById("edit_student_name").value = [
+                student.first_name,
+                student.middle_name,
+                student.last_name
+            ].filter(Boolean).join(" ");
+
+            document.getElementById("edit_student_email").value =
+                student.email || "";
+
+            document.getElementById("edit_student_number").value =
+                student.student_number || "";
+
+            document.getElementById("edit_birthday").value =
+                student.date_of_birth || "";
+
+            document.getElementById("edit_gender").value =
+                student.gender || "";
+
+            document.getElementById("edit_address").value =
+                student.address || "";
+
+            document.getElementById("edit_phone").value =
+                student.phone || "";
+
+            document.getElementById("edit_guardian_name").value =
+                student.guardian_name || "";
+
+            document.getElementById("edit_guardian_phone").value =
+                student.guardian_phone || "";
+
+            document.getElementById("edit_year_level").value =
+                student.year_level || "";
+
+            document.getElementById("edit_program").value =
+                student.program || "";
+
+            document.getElementById("studentFormTitle").textContent =
+                "Edit Student Information";
+
+            document.getElementById("studentFormResult").textContent = "";
+
+            document.getElementById("studentEditSection").hidden = false;
+
+            document.getElementById("studentEditSection")
+                .scrollIntoView({ behavior: "smooth" });
+
+        }
+
+        // =================================
+        // SAVE STUDENT INFORMATION
+        // =================================
+
+        document.getElementById("studentInfoForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const result =
+                document.getElementById("studentFormResult");
+
+            const saveButton =
+                document.getElementById("saveStudentButton");
+
+            result.textContent = "Saving student information...";
+
+            saveButton.disabled = true;
+
+            try {
+
+                const response = await fetch("auth.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrfToken
+                    },
+
+                    body: JSON.stringify({
+
+                        action: "assign-student-info",
+
+                        student_id:
+                            document.getElementById("edit_student_id").value,
+
+                        student_number:
+                            document.getElementById("edit_student_number").value,
+
+                        birthday:
+                            document.getElementById("edit_birthday").value,
+
+                        gender:
+                            document.getElementById("edit_gender").value,
+
+                        address:
+                            document.getElementById("edit_address").value,
+
+                        phone:
+                            document.getElementById("edit_phone").value,
+
+                        guardian_name:
+                            document.getElementById("edit_guardian_name").value,
+
+                        guardian_phone:
+                            document.getElementById("edit_guardian_phone").value,
+
+                        year_level:
+                            document.getElementById("edit_year_level").value,
+
+                        program:
+                            document.getElementById("edit_program").value
+
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                result.textContent = data.message;
+
+                await loadStudents();
+
+                document.getElementById("studentEditSection").hidden = true;
+
+            } catch (error) {
+
+                result.textContent = "Error: " + error.message;
+
+            } finally {
+
+                saveButton.disabled = false;
+
+            }
+
+        });
+
+        // =================================
+        // CANCEL STUDENT EDIT
+        // =================================
+
+        document.getElementById("cancelStudentEdit")
+        .addEventListener("click", function() {
+
+            document.getElementById("studentEditSection").hidden = true;
+
+            document.getElementById("studentInfoForm").reset();
+
+            document.getElementById("studentFormResult").textContent = "";
+
+        });
+
+        // =================================
+        // REFRESH BUTTONS
+        // =================================
+
+        document.getElementById("refreshFaculty")
+        .addEventListener("click", loadFaculty);
+
+        document.getElementById("refreshAdmins")
+        .addEventListener("click", loadAdmins);
+
+        document.getElementById("refreshStudents")
+        .addEventListener("click", loadStudents);
+
+        // =================================
+        // START APPLICATION
+        // =================================
+
+        initialize();
+
+    </script>
+
+</body>
+</html>

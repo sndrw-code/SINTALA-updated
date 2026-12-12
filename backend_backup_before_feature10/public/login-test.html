@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SINTALA Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 40px auto;
+            padding: 25px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        #result {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+
+    <h2>SINTALA Login</h2>
+
+    <form id="loginForm">
+
+        <div class="field">
+            <label for="loginType">Login As:</label>
+            <select id="loginType" required>
+                <option value="faculty">Faculty</option>
+                <option value="student">Student</option>
+            </select>
+        </div>
+
+        <div id="facultyFields">
+
+            <div class="field">
+                <label for="email">Email Address:</label>
+                <input type="email" id="email">
+            </div>
+
+        </div>
+
+        <div id="studentFields" hidden>
+
+            <div class="field">
+                <label for="studentNumber">Student Number:</label>
+                <input type="text" id="studentNumber">
+            </div>
+
+            <div class="field">
+                <label for="birthday">Birthday:</label>
+                <input type="date" id="birthday">
+            </div>
+
+        </div>
+
+        <div class="field">
+            <label for="password">Password:</label>
+            <input type="password" id="password" required>
+        </div>
+
+        <button type="submit">Login</button>
+
+    </form>
+
+    <p id="result"></p>
+
+</div>
+
+<script>
+
+const result = document.getElementById("result");
+const loginType = document.getElementById("loginType");
+
+let csrfToken = "";
+
+const loginButton = document.querySelector(
+    '#loginForm button[type="submit"]'
+);
+
+loginButton.disabled = true;
+
+// Switch login fields
+function updateLoginFields() {
+
+    const isStudent = loginType.value === "student";
+
+    document.getElementById("facultyFields").hidden = isStudent;
+    document.getElementById("studentFields").hidden = !isStudent;
+
+    document.getElementById("email").required = !isStudent;
+
+    document.getElementById("studentNumber").required = isStudent;
+    document.getElementById("birthday").required = isStudent;
+
+    result.textContent = "";
+}
+
+loginType.addEventListener("change", updateLoginFields);
+
+// Get CSRF token
+async function initialize() {
+
+    try {
+
+        const response = await fetch("auth.php?action=csrf", {
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+            throw new Error(data.message);
+        }
+
+        csrfToken = data.data.csrf_token;
+        
+        loginButton.disabled = false;
+        result.textContent = "Ready to log in.";
+
+    } catch (error) {
+
+        result.textContent = error.message;
+
+    }
+}
+
+// Submit login
+document.getElementById("loginForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    result.textContent = "Logging in...";
+
+    const selectedType = loginType.value;
+
+    const requestData = {
+        action: "login",
+        login_type: selectedType,
+        password: document.getElementById("password").value
+    };
+
+    if (selectedType === "faculty") {
+
+        requestData.email =
+            document.getElementById("email").value;
+
+    } else {
+
+        requestData.student_number =
+            document.getElementById("studentNumber").value;
+
+        requestData.birthday =
+            document.getElementById("birthday").value;
+
+    }
+
+    try {
+
+        const response = await fetch("auth.php", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify(requestData)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+
+            csrfToken = data.data.csrf_token;
+
+            result.textContent =
+                "Login successful! Welcome " +
+                data.data.user.full_name +
+                ". Role: " +
+                data.data.user.role;
+
+        } else {
+
+            result.textContent = data.message;
+
+        }
+
+    } catch (error) {
+
+        result.textContent = "Login error: " + error.message;
+
+    }
+
+});
+
+// Initial setup
+updateLoginFields();
+initialize();
+
+</script>
+
+</body>
+</html>
